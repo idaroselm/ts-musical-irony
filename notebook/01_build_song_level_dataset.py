@@ -5,14 +5,19 @@ NOT run automatically as part of this repo (see README for why) — this
 documents exactly how data/song_level_sentiment.csv was produced. To
 reproduce it yourself:
 
-  1. Get a Taylor Swift lyrics-by-line dataset (Kaggle has several; look
-     for one with columns: artist, album, track_title, track_n, lyric,
-     line, year).
-  2. Get the "Spotify Musical Analysis" audio-features dataset (also on
-     Kaggle) with columns including track_name, album_name, danceability,
-     energy, loudness, liveness, valence, tempo.
+  1. Get a Taylor Swift lyrics-by-line dataset with columns: artist,
+     album, track_title, track_n, lyric, line, year (see the README's
+     "Data sources" table for the one used here).
+  2. Get Taylor Swift's Spotify audio features (pulled from the Spotify
+     Web API on 2024-11-24) with columns including track_name,
+     album_name, danceability, energy, loudness, liveness, valence, tempo.
   3. Point LYRICS_PATH / AUDIO_FEATURES_PATH below at your local copies
      and run this script.
+
+Known quirk: songs are aggregated by title alone, so a re-recorded
+"(Taylor's Version)" track and its original collapse into one row
+(assigned to whichever album appears first). Grouping on
+["track_name_formatted", "album_name"] would keep them separate.
 
 Raw lyric text is never written back out by this script — only per-song
 aggregate sentiment scores. That's intentional: song lyrics are

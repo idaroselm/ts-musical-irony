@@ -142,6 +142,38 @@ def main():
     print("\n=== IRONY BY ALBUM ===")
     print(album_irony)
 
+    # ── Robustness check: standardized irony ────────────────────────────
+    # The raw irony score subtracts two quantities on very different scales:
+    # valence/energy live in [0, 1] with a mean near 0.5, while TextBlob
+    # polarity clusters tightly around 0. That makes the raw score mostly a
+    # proxy for musical positivity. Z-scoring both sides first asks the
+    # sharper question: is a song's music more upbeat *relative to the
+    # catalog* than its lyrics are *relative to the catalog*?
+    r_raw, _ = pearsonr(song_level["irony_score"], song_level["valence_energy_avg"])
+    zscore = lambda s: (s - s.mean()) / s.std()
+    song_level["irony_z"] = zscore(song_level["valence_energy_avg"]) - zscore(song_level["sentiment_score"])
+
+    album_z = song_level.groupby("album_name")["irony_z"].mean().sort_values(ascending=False)
+    rank_corr = album_irony[("irony_score", "mean")].rank().corr(album_z.rank(), method="spearman")
+
+    fig, ax = plt.subplots(figsize=(10, 6))
+    colors = ["crimson" if v > 0 else "steelblue" for v in album_z.values]
+    ax.barh(album_z.index, album_z.values, color=colors)
+    ax.axvline(0, color="black", linewidth=1)
+    ax.set_xlabel("Mean standardized irony (z-units; >0 = music more upbeat than lyrics, relative to catalog)")
+    ax.set_title("Standardized Irony by Album")
+    ax.invert_yaxis()
+    plt.tight_layout()
+    plt.savefig(os.path.join(OUTPUT_DIR, "06_standardized_irony_by_album.png"), dpi=150, bbox_inches="tight")
+    plt.close()
+
+    print("\n=== ROBUSTNESS: STANDARDIZED IRONY ===")
+    print(f"Raw irony score vs. musical positivity alone: r={r_raw:.2f}")
+    print(f"Songs with z-irony > 0: {(song_level['irony_z'] > 0).mean() * 100:.1f}%")
+    print(f"Songs with z-irony > 1 (strongly ironic): {(song_level['irony_z'] > 1).mean() * 100:.1f}%")
+    print(f"Album ranking agreement, raw vs. standardized (Spearman): {rank_corr:.2f}")
+    print(album_z.round(2))
+
     print("\n" + "=" * 70)
     print("KEY FINDINGS")
     print("=" * 70)
